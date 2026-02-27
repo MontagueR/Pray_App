@@ -1,0 +1,83 @@
+name: backend-cloud-integration
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 9 * * 1'
+
+jobs:
+  cloud-canary:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: pray-app-backend
+    env:
+      DATABASE_URL: ${{ secrets.CLOUD_INTEGRATION_DATABASE_URL }}
+      INTEGRATION_DATABASE_URL: ${{ secrets.CLOUD_INTEGRATION_DATABASE_URL }}
+      JWT_ACCESS_SECRET: ${{ secrets.CLOUD_JWT_ACCESS_SECRET }}
+      JWT_REFRESH_SECRET: ${{ secrets.CLOUD_JWT_REFRESH_SECRET }}
+      NODE_ENV: test
+      NOTIFICATION_PROVIDER_MODE: real
+      STORAGE_SKIP_VERIFY: "false"
+      CLOUD_CANARY_SMS_PHONE: ${{ secrets.CLOUD_CANARY_SMS_PHONE }}
+      CLOUD_CANARY_PUSH_DEVICE_TOKEN: ${{ secrets.CLOUD_CANARY_PUSH_DEVICE_TOKEN }}
+      TWILIO_ACCOUNT_SID: ${{ secrets.CLOUD_TWILIO_ACCOUNT_SID }}
+      TWILIO_AUTH_TOKEN: ${{ secrets.CLOUD_TWILIO_AUTH_TOKEN }}
+      TWILIO_MESSAGING_SERVICE_SID: ${{ secrets.CLOUD_TWILIO_MESSAGING_SERVICE_SID }}
+      TWILIO_FROM_NUMBER: ${{ secrets.CLOUD_TWILIO_FROM_NUMBER }}
+      APNS_TEAM_ID: ${{ secrets.CLOUD_APNS_TEAM_ID }}
+      APNS_KEY_ID: ${{ secrets.CLOUD_APNS_KEY_ID }}
+      APNS_BUNDLE_ID: ${{ secrets.CLOUD_APNS_BUNDLE_ID }}
+      APNS_PRIVATE_KEY: ${{ secrets.CLOUD_APNS_PRIVATE_KEY }}
+      APNS_USE_SANDBOX: "true"
+      S3_REGION: ${{ secrets.CLOUD_S3_REGION }}
+      S3_BUCKET: ${{ secrets.CLOUD_S3_BUCKET }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.CLOUD_AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.CLOUD_AWS_SECRET_ACCESS_KEY }}
+      CLOUD_CANARY_SUMMARY_FILE: /tmp/cloud_canary_summary.txt
+      CLOUD_CANARY_NOTIFY_WEBHOOK: ${{ secrets.CLOUD_CANARY_NOTIFY_WEBHOOK }}
+
+    if: ${{ secrets.CLOUD_INTEGRATION_DATABASE_URL != '' }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: pray-app-backend/package-lock.json
+
+      - name: Ensure lockfile exists
+        run: |
+          test -f package-lock.json || (echo "Missing package-lock.json. Generate and commit lockfile." && exit 1)
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run migrations
+        run: ./scripts/migrate.sh
+
+      - name: Run cloud provider canary
+        run: ./scripts/cloud_canary.sh
+
+      - name: Post canary summary to ops webhook
+        if: ${{ always() && env.CLOUD_CANARY_NOTIFY_WEBHOOK != '' }}
+        run: |
+          if [[ -f "${CLOUD_CANARY_SUMMARY_FILE}" ]]; then
+            payload="$(cat "${CLOUD_CANARY_SUMMARY_FILE}" | sed ':a;N;$!ba;s/\n/\\n/g')"
+            curl -sS -X POST "${CLOUD_CANARY_NOTIFY_WEBHOOK}" \
+              -H 'content-type: application/json' \
+              -d "{\"text\":\"backend-cloud-integration summary\\n${payload}\"}" >/dev/null
+          fi
+
+      - name: Reset cloud canary fixtures
+        if: ${{ always() }}
+        run: ./scripts/reset_cloud_canary_fixtures.sh
