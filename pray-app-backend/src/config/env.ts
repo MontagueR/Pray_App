@@ -19,6 +19,11 @@ const EnvSchema = z.object({
   ADMIN_BOOTSTRAP_SECRET: z.string().optional(),
   ADMIN_BOOTSTRAP_TOKEN_TTL_HOURS: z.coerce.number().int().min(1).max(168).default(24),
   ADMIN_INVITE_TTL_HOURS: z.coerce.number().int().min(1).max(720).default(72),
+  ALLOW_DEMO_ADMIN: z
+    .string()
+    .optional()
+    .default('false')
+    .transform((value) => value === 'true'),
   TWILIO_ACCOUNT_SID: z.string().optional(),
   TWILIO_AUTH_TOKEN: z.string().optional(),
   TWILIO_VERIFY_SERVICE_SID: z.string().optional(),

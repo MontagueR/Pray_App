@@ -1,16 +1,28 @@
 import { Router } from 'express';
+import { env } from '../../config/env.js';
 import { requireAdmin } from '../../lib/admin.js';
 import { requireAuth } from '../../lib/auth.js';
+import { AppError } from '../../lib/errors.js';
 import { asyncHandler, ok } from '../../lib/http.js';
 import { activityLogQuerySchema, usageReportQuerySchema } from './admin-reports.schemas.js';
 import { adminOnboardingService } from './admin-onboarding.service.js';
 import { adminReportsService } from './admin-reports.service.js';
-import { adminCreateInviteSchema, adminUserListQuerySchema, adminUpdateUserSchema } from './admin.schemas.js';
+import { adminCreateInviteSchema, adminDemoSeedSchema, adminUserListQuerySchema, adminUpdateUserSchema } from './admin.schemas.js';
 import { adminService } from './admin.service.js';
 
 export const adminRouter = Router();
 
 adminRouter.use(requireAuth, asyncHandler(requireAdmin));
+
+function requireDemoAdminEnabled() {
+  if (!env.ALLOW_DEMO_ADMIN) {
+    throw new AppError(
+      'FORBIDDEN',
+      'Demo admin endpoints are disabled. Set ALLOW_DEMO_ADMIN=true to enable.',
+      403
+    );
+  }
+}
 
 adminRouter.get(
   '/users',
@@ -53,6 +65,25 @@ adminRouter.get(
   asyncHandler(async (req, res) => {
     const query = activityLogQuerySchema.parse(req.query);
     const data = await adminReportsService.activityLog(query);
+    return ok(res, data);
+  })
+);
+
+adminRouter.post(
+  '/demo/seed',
+  asyncHandler(async (req, res) => {
+    requireDemoAdminEnabled();
+    const input = adminDemoSeedSchema.parse(req.body ?? {});
+    const data = await adminService.seedDemoData(req.auth!.userId, input);
+    return ok(res, data, 201);
+  })
+);
+
+adminRouter.post(
+  '/demo/cleanup',
+  asyncHandler(async (req, res) => {
+    requireDemoAdminEnabled();
+    const data = await adminService.cleanupDemoData(req.auth!.userId);
     return ok(res, data);
   })
 );

@@ -51,6 +51,7 @@ export async function createServerHarness() {
   process.env.ADMIN_BOOTSTRAP_SECRET = process.env.ADMIN_BOOTSTRAP_SECRET ?? 'integration-bootstrap-secret';
   process.env.ADMIN_BOOTSTRAP_TOKEN_TTL_HOURS = process.env.ADMIN_BOOTSTRAP_TOKEN_TTL_HOURS ?? '24';
   process.env.ADMIN_INVITE_TTL_HOURS = process.env.ADMIN_INVITE_TTL_HOURS ?? '72';
+  process.env.ALLOW_DEMO_ADMIN = process.env.ALLOW_DEMO_ADMIN ?? 'true';
   process.env.NOTIFICATION_PROVIDER_MODE = process.env.NOTIFICATION_PROVIDER_MODE ?? 'mock';
   process.env.NOTIFICATION_MAX_RETRIES = process.env.NOTIFICATION_MAX_RETRIES ?? '3';
   process.env.NOTIFICATION_BASE_RETRY_SECONDS = process.env.NOTIFICATION_BASE_RETRY_SECONDS ?? '1';

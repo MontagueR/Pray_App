@@ -8,6 +8,12 @@ type AdminUpdateUserInput = {
   isAdmin?: boolean;
 };
 
+type AdminDemoSeedInput = {
+  prayerCount: number;
+  notificationCount: number;
+  includeGroup: boolean;
+};
+
 class AdminService {
   async listUsers(query: { q?: string; limit: number; offset: number }) {
     const values: unknown[] = [];
@@ -109,6 +115,153 @@ class AdminService {
       accountStatus: row.account_status,
       createdAt: row.created_at
     };
+  }
+
+  async seedDemoData(actorUserId: string, input: AdminDemoSeedInput) {
+    const client = await pool.connect();
+    const markerPrefix = 'DEMO::SEED::';
+    const demoTag = 'DEMO_SEED_V1';
+    const stamp = new Date().toISOString().replace(/[T:.]/g, '-');
+
+    try {
+      await client.query('BEGIN');
+      await client.query(`SELECT pg_advisory_xact_lock(hashtext('admin-demo-seed'))`);
+
+      let groupId: string | null = null;
+      if (input.includeGroup) {
+        const group = await client.query(
+          `INSERT INTO groups (name, description, visibility, status, created_by_user_id, approved_by_user_id)
+           VALUES ($1, $2, 'DIRECTORY_LISTED', 'ACTIVE', $3, $3)
+           RETURNING id`,
+          [`${markerPrefix}Group ${stamp}`, `${markerPrefix}Coordinator demo group`, actorUserId]
+        );
+        groupId = group.rows[0].id as string;
+
+        await client.query(
+          `INSERT INTO group_memberships (user_id, group_id, role, status, approved_by_user_id)
+           VALUES ($1, $2, 'COORDINATOR', 'APPROVED', $1)
+           ON CONFLICT (user_id, group_id)
+           DO UPDATE SET role = 'COORDINATOR', status = 'APPROVED', approved_by_user_id = $1, updated_at = now()`,
+          [actorUserId, groupId]
+        );
+      }
+
+      const createdPrayerIds: string[] = [];
+      for (let i = 0; i < input.prayerCount; i += 1) {
+        const visibility = groupId && i % 2 === 1 ? 'SHARED_GROUP' : 'SHARED_ALL';
+        const prayer = await client.query(
+          `INSERT INTO prayers (owner_user_id, title, note, visibility, share_anonymous)
+           VALUES ($1, $2, $3, $4::prayer_visibility, false)
+           RETURNING id`,
+          [actorUserId, `${markerPrefix}Prayer ${i + 1} ${stamp}`, `${markerPrefix}Generated demo prayer`, visibility]
+        );
+        const prayerId = prayer.rows[0].id as string;
+        createdPrayerIds.push(prayerId);
+
+        if (visibility === 'SHARED_GROUP' && groupId) {
+          await client.query(`INSERT INTO prayer_group_targets (prayer_id, group_id) VALUES ($1, $2)`, [prayerId, groupId]);
+        }
+      }
+
+      if (input.notificationCount > 0) {
+        for (let i = 0; i < input.notificationCount; i += 1) {
+          await client.query(
+            `INSERT INTO notifications (user_id, kind, channel, delivery_mode, payload_json, status)
+             VALUES ($1, 'SYSTEM', 'PUSH', 'IMMEDIATE', $2::jsonb, 'PENDING')`,
+            [
+              actorUserId,
+              JSON.stringify({
+                demoTag,
+                markerPrefix,
+                index: i + 1,
+                message: 'Demo seeded notification'
+              })
+            ]
+          );
+        }
+      }
+
+      await client.query(
+        `INSERT INTO admin_audit_log (actor_user_id, actor_role, action, target_type, details_json)
+         VALUES ($1, 'ADMIN', 'ADMIN_DEMO_SEED', 'system', $2::jsonb)`,
+        [
+          actorUserId,
+          JSON.stringify({
+            markerPrefix,
+            demoTag,
+            groupId,
+            prayerCount: createdPrayerIds.length,
+            notificationCount: input.notificationCount
+          })
+        ]
+      );
+
+      await client.query('COMMIT');
+      return {
+        markerPrefix,
+        demoTag,
+        created: {
+          groupId,
+          prayerCount: createdPrayerIds.length,
+          notificationCount: input.notificationCount
+        }
+      };
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  async cleanupDemoData(actorUserId: string) {
+    const client = await pool.connect();
+    const markerPrefix = 'DEMO::SEED::';
+    const demoTag = 'DEMO_SEED_V1';
+
+    try {
+      await client.query('BEGIN');
+      await client.query(`SELECT pg_advisory_xact_lock(hashtext('admin-demo-cleanup'))`);
+
+      const notificationsDeleted = await client.query(
+        `DELETE FROM notifications WHERE payload_json->>'demoTag' = $1`,
+        [demoTag]
+      );
+
+      const prayersDeleted = await client.query(`DELETE FROM prayers WHERE title LIKE $1`, [`${markerPrefix}%`]);
+      const groupsDeleted = await client.query(`DELETE FROM groups WHERE name LIKE $1`, [`${markerPrefix}%`]);
+
+      await client.query(
+        `INSERT INTO admin_audit_log (actor_user_id, actor_role, action, target_type, details_json)
+         VALUES ($1, 'ADMIN', 'ADMIN_DEMO_CLEANUP', 'system', $2::jsonb)`,
+        [
+          actorUserId,
+          JSON.stringify({
+            markerPrefix,
+            demoTag,
+            notificationsDeleted: notificationsDeleted.rowCount ?? 0,
+            prayersDeleted: prayersDeleted.rowCount ?? 0,
+            groupsDeleted: groupsDeleted.rowCount ?? 0
+          })
+        ]
+      );
+
+      await client.query('COMMIT');
+      return {
+        markerPrefix,
+        demoTag,
+        deleted: {
+          notifications: notificationsDeleted.rowCount ?? 0,
+          prayers: prayersDeleted.rowCount ?? 0,
+          groups: groupsDeleted.rowCount ?? 0
+        }
+      };
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
   }
 }
 

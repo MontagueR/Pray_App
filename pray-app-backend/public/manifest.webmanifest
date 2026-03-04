@@ -1,0 +1,9 @@
+{
+  "name": "Pray App Console",
+  "short_name": "Pray App",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4efe6",
+  "theme_color": "#2c6e49",
+  "description": "Mobile-first web console for Pray App API workflows."
+}

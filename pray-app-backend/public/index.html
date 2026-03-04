@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#2c6e49" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Pray App" />
+    <title>Pray App Web Console</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#mainContent">Skip to content</a>
+    <header class="topbar">
+      <h1>Pray App</h1>
+      <div class="topbar-right">
+        <span id="envBadge" class="chip env-badge">ENV</span>
+        <span id="apiLabel" class="chip"></span>
+      </div>
+    </header>
+    <div id="statusBanner" class="status-banner" role="status" aria-live="polite"></div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <div id="preDemoModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="preDemoTitle">
+      <div class="modal-card">
+        <h3 id="preDemoTitle">Pre-Demo Checklist</h3>
+        <p class="meta">Confirm these items before starting the guided demo.</p>
+        <ul class="precheck-list">
+          <li id="precheckApiUrl">API base URL configured</li>
+          <li id="precheckBackend">Backend health reachable</li>
+          <li id="precheckCreds">Phone + password look valid</li>
+          <li id="precheckOtp">OTP access confirmed</li>
+        </ul>
+        <label class="checkbox-row">
+          <input id="otpReadyCheck" type="checkbox" />
+          I can retrieve OTP codes for this demo.
+        </label>
+        <div class="row">
+          <button id="preDemoStartBtn">Start Demo</button>
+          <button id="preDemoCancelBtn" class="btn-secondary">Cancel</button>
+        </div>
+      </div>
+    </div>
+    <div id="cleanupConfirmModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="cleanupConfirmTitle">
+      <div class="modal-card">
+        <h3 id="cleanupConfirmTitle">Confirm Backend Demo Cleanup</h3>
+        <p class="meta">This removes only records tagged by demo seed endpoints. Type <code>CLEANUP</code> to continue.</p>
+        <label>
+          Confirmation Text
+          <input id="cleanupConfirmInput" type="text" placeholder="CLEANUP" autocapitalize="characters" />
+        </label>
+        <div class="row">
+          <button id="cleanupConfirmRunBtn" class="btn-warn">Run Cleanup</button>
+          <button id="cleanupConfirmCancelBtn" class="btn-secondary">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <main id="mainContent" class="layout" tabindex="-1">
+      <section class="card pane" data-pane="connect">
+        <h2>Connection</h2>
+        <label>
+          API Base URL
+          <input id="apiBaseUrl" type="text" placeholder="http://localhost:3000" />
+        </label>
+        <button id="saveApiBase">Save API URL</button>
+      </section>
+
+      <section class="card pane" data-pane="auth">
+        <h2>Auth</h2>
+        <section class="demo-launch" aria-labelledby="demoLaunchTitle">
+          <p class="kicker">iPhone Demo</p>
+          <h3 id="demoLaunchTitle">Start Here</h3>
+          <p id="demoLaunchSummary" class="meta">One-tap guided actions for live demos.</p>
+          <div class="row">
+            <button id="demoLandingContinueBtn">Continue Quick Start</button>
+            <button id="demoLandingScriptBtn" class="btn-secondary">Open Guided Walkthrough</button>
+            <button id="demoLandingPackBtn" class="btn-secondary">Run Demo Pack</button>
+          </div>
+        </section>
+        <div class="quickstart">
+          <h3>Quick Start</h3>
+          <p id="quickHint" class="meta">Use this guided flow for first-time iPhone testing.</p>
+          <div class="row">
+            <button id="quickStartSignupBtn" class="btn-secondary">1. Start Signup</button>
+            <button id="quickContinueLoginBtn" class="btn-secondary">2. Continue Login</button>
+            <button id="quickFinishMfaBtn" class="btn-secondary">3. Finish MFA</button>
+            <button id="quickResetBtn" class="btn-secondary">Reset Quick Start</button>
+          </div>
+          <ol id="quickSteps" class="quick-steps">
+            <li id="qs-register">Register account</li>
+            <li id="qs-signup-send">Send signup OTP</li>
+            <li id="qs-signup-verify">Verify signup OTP</li>
+            <li id="qs-login">Login and get challenge</li>
+            <li id="qs-mfa-send">Send MFA OTP</li>
+            <li id="qs-mfa-verify">Verify MFA OTP</li>
+          </ol>
+        </div>
+        <hr />
+        <label>Phone <input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+16145550123" /></label>
+        <label>Password <input id="password" type="password" autocomplete="current-password" placeholder="SecurePass1" /></label>
+        <div class="row">
+          <button id="registerBtn">Register</button>
+          <button id="sendSignupOtpBtn">Send Signup OTP</button>
+          <button id="verifySignupBtn">Verify Signup OTP</button>
+        </div>
+        <label>Signup OTP <input id="signupOtp" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="123456" /></label>
+
+        <hr />
+
+        <div class="row">
+          <button id="loginBtn">Login</button>
+          <button id="sendMfaBtn">Send MFA OTP</button>
+          <button id="verifyMfaBtn">Verify MFA OTP</button>
+        </div>
+        <label>Challenge ID <input id="challengeId" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="auto-filled after login" /></label>
+        <label>MFA OTP <input id="mfaOtp" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="654321" /></label>
+        <div class="row">
+          <button id="refreshSessionBtn">Refresh Session</button>
+          <button id="logoutBtn">Logout</button>
+        </div>
+      </section>
+
+      <section class="card pane" data-pane="prayers">
+        <h2>Prayer Actions</h2>
+        <label>Title <input id="prayerTitle" type="text" placeholder="Please pray for guidance" /></label>
+        <label>Note <textarea id="prayerNote" rows="3" placeholder="Optional details"></textarea></label>
+        <div class="row">
+          <button id="demoPackBtn" class="btn-secondary">Run Demo Pack</button>
+          <button id="seedPrayerBtn" class="btn-secondary">Create Test Data</button>
+          <button id="createPrayerBtn">Create Shared Prayer</button>
+          <button id="feedBtn">Load Feed</button>
+        </div>
+        <div class="admin-demo-panel">
+          <p class="meta">Admin Demo Data (requires admin auth)</p>
+          <div class="row">
+            <label>
+              Seed Prayers
+              <input id="adminSeedPrayerCount" type="number" min="1" max="20" value="3" />
+            </label>
+            <label>
+              Seed Notifications
+              <input id="adminSeedNotificationCount" type="number" min="0" max="50" value="5" />
+            </label>
+            <label class="checkbox-row">
+              <input id="adminSeedIncludeGroup" type="checkbox" checked />
+              Include Group
+            </label>
+          </div>
+          <div class="row">
+            <button id="adminSeedDemoDataBtn" class="btn-secondary">Seed Backend Demo Data</button>
+            <button id="adminCleanupDemoDataBtn" class="btn-secondary">Cleanup Backend Demo Data</button>
+          </div>
+        </div>
+        <div class="smoke-panel">
+          <div class="row">
+            <p class="meta">Smoke Test Checklist</p>
+            <button id="importEvidenceBtn" class="btn-secondary">Import Evidence</button>
+            <button id="exportEvidenceBtn" class="btn-secondary">Export Evidence</button>
+            <button id="smokeResetBtn" class="btn-secondary">Reset Checklist</button>
+            <button id="demoResetBtn" class="btn-secondary">Demo Reset</button>
+          </div>
+          <input id="importEvidenceFile" type="file" accept="application/json,.json" hidden />
+          <ul id="smokeChecklist" class="smoke-list">
+            <li id="smoke-auth">Auth: pending</li>
+            <li id="smoke-prayer">Create Prayer: pending</li>
+            <li id="smoke-feed">Feed: pending</li>
+            <li id="smoke-groups">Groups: pending</li>
+            <li id="smoke-notifications">Notifications: pending</li>
+          </ul>
+        </div>
+        <div class="report-panel">
+          <div id="readinessGate" class="readiness-gate bad">Not Ready: run Demo Pack and verify auth.</div>
+          <div class="demo-script-panel">
+            <p id="demoScriptHint" class="meta">Demo Script: inactive.</p>
+            <label class="demo-persona-label">
+              Persona
+              <select id="demoPersonaSelect">
+                <option value="ADMIN">Admin</option>
+                <option value="COORDINATOR">Coordinator</option>
+                <option value="MEMBER">Member</option>
+              </select>
+            </label>
+            <div class="row">
+              <button id="startDemoScriptBtn" class="btn-secondary">Start Demo Script</button>
+              <button id="nextDemoStepBtn" class="btn-secondary">Next Step</button>
+              <button id="stopDemoScriptBtn" class="btn-secondary">Stop</button>
+            </div>
+          </div>
+          <div class="row">
+            <p class="meta">Demo Report</p>
+            <button id="refreshReportBtn" class="btn-secondary">Refresh Report</button>
+            <button id="shareSnapshotBtn" class="btn-secondary">Share Snapshot</button>
+            <button id="printReportBtn" class="btn-secondary">Print Report</button>
+          </div>
+          <div id="reportGrid" class="report-grid">
+            <article class="metric">
+              <h4>Generated</h4>
+              <p id="reportGenerated">pending</p>
+            </article>
+            <article class="metric">
+              <h4>Authenticated</h4>
+              <p id="reportAuth">pending</p>
+            </article>
+            <article class="metric">
+              <h4>Smoke Summary</h4>
+              <p id="reportSmokeSummary">0/5 pass</p>
+            </article>
+            <article class="metric">
+              <h4>Feed Items</h4>
+              <p id="reportFeedCount">0</p>
+            </article>
+            <article class="metric">
+              <h4>Groups Loaded</h4>
+              <p id="reportGroupsCount">0</p>
+            </article>
+            <article class="metric">
+              <h4>Notifications Loaded</h4>
+              <p id="reportNotificationsCount">0</p>
+            </article>
+            <article class="metric">
+              <h4>Avg API Latency</h4>
+              <p id="reportApiLatency">n/a</p>
+            </article>
+            <article class="metric">
+              <h4>Avg Action Latency</h4>
+              <p id="reportActionLatency">n/a</p>
+            </article>
+          </div>
+          <section id="demoSuccessPanel" class="demo-success" hidden>
+            <p class="kicker">Demo Complete</p>
+            <h4>Ready for Stakeholder Handoff</h4>
+            <p id="demoSuccessText" class="meta">All readiness checks are currently passing.</p>
+            <div class="row">
+              <button id="demoSuccessCopyBtn">Copy Handoff Note</button>
+              <button id="demoSuccessResetBtn" class="btn-secondary">Reset for Next Demo</button>
+            </div>
+          </section>
+        </div>
+        <label>Selected Prayer ID <input id="selectedPrayerId" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="set from feed or paste UUID" /></label>
+        <div class="row">
+          <button id="prayNamedBtn">Pray (Named)</button>
+          <button id="prayAnonBtn">Pray (Anonymous)</button>
+          <button id="hidePrayerBtn">Hide Prayer</button>
+        </div>
+      </section>
+
+      <section class="card pane" data-pane="groups">
+        <h2>Groups</h2>
+        <label>Search <input id="groupsQuery" type="text" placeholder="optional group name filter" /></label>
+        <div class="row">
+          <button id="groupsSearchBtn">Load Groups</button>
+          <button id="groupsMineBtn">Load My Join Requests</button>
+        </div>
+        <label>Group ID <input id="groupIdInput" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="UUID of group to join/view" /></label>
+        <div class="row">
+          <button id="joinGroupBtn">Request Join</button>
+          <button id="viewGroupRequestsBtn">View Pending Requests</button>
+        </div>
+      </section>
+
+      <section class="card pane" data-pane="notifications">
+        <h2>Notifications</h2>
+        <div class="row">
+          <button id="loadNotificationsBtn">Load Notifications</button>
+        </div>
+      </section>
+
+      <section class="card wide pane" data-pane="session">
+        <details class="drawer">
+          <summary>Session</summary>
+          <pre id="sessionDump"></pre>
+        </details>
+      </section>
+
+      <section class="card wide pane" data-pane="logs">
+        <details class="drawer">
+          <summary>Action History</summary>
+          <div id="resultHistory" class="stack"></div>
+        </details>
+      </section>
+
+      <section class="card wide pane" data-pane="feed">
+        <h2>Feed</h2>
+        <div id="feedCards" class="stack"></div>
+      </section>
+
+      <section class="card wide pane" data-pane="groupsdata">
+        <h2>Groups</h2>
+        <div id="groupsCards" class="stack"></div>
+      </section>
+
+      <section class="card wide pane" data-pane="notificationsdata">
+        <h2>Notifications</h2>
+        <div id="notificationsCards" class="stack"></div>
+      </section>
+    </main>
+
+    <nav class="bottom-tabs" role="tablist" aria-label="Primary Sections">
+      <button class="tab is-active" role="tab" aria-selected="true" data-tab="auth">Auth</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="prayers">Prayers</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="groups">Groups</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="notifications">Inbox</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="connect">Config</button>
+    </nav>
+
+    <script src="/app.js" defer></script>
+  </body>
+</html>

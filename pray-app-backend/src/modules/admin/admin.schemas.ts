@@ -20,3 +20,11 @@ export const adminUpdateUserSchema = z
 export const adminCreateInviteSchema = z.object({
   phone: z.string().regex(/^\+[1-9]\d{6,14}$/)
 });
+
+export const adminDemoSeedSchema = z
+  .object({
+    prayerCount: z.coerce.number().int().min(1).max(20).default(3),
+    notificationCount: z.coerce.number().int().min(0).max(50).default(5),
+    includeGroup: z.coerce.boolean().default(true)
+  })
+  .default({});
