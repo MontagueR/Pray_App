@@ -15,7 +15,11 @@ export const adminRouter = Router();
 adminRouter.use(requireAuth, asyncHandler(requireAdmin));
 
 function requireDemoAdminEnabled() {
-  if (!env.ALLOW_DEMO_ADMIN) {
+  const allowDemoAdmin = process.env.ALLOW_DEMO_ADMIN
+    ? process.env.ALLOW_DEMO_ADMIN === 'true'
+    : env.ALLOW_DEMO_ADMIN;
+
+  if (!allowDemoAdmin) {
     throw new AppError(
       'FORBIDDEN',
       'Demo admin endpoints are disabled. Set ALLOW_DEMO_ADMIN=true to enable.',

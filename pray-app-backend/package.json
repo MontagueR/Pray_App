@@ -9,7 +9,7 @@
     "start": "node dist/main.js",
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test test/**/*.test.ts",
-    "test:integration": "node --import tsx --test test/integration/**/*.test.ts",
+    "test:integration": "node --import tsx --test --test-concurrency=1 test/integration/**/*.test.ts",
     "worker:notifications": "tsx src/workers/notifications.worker.ts"
   },
   "engines": {
