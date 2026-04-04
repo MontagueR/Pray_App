@@ -1,4 +1,5 @@
 import dotenv from 'dotenv';
+import fs from 'node:fs';
 import { z } from 'zod';
 
 dotenv.config();
@@ -7,6 +8,20 @@ const EnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().default(3000),
   DATABASE_URL: z.string().min(1),
+  DATABASE_SSL_REJECT_UNAUTHORIZED: z
+    .string()
+    .optional()
+    .default('true')
+    .transform((value) => value === 'true'),
+  DATABASE_SSL_CA_FILE: z
+    .string()
+    .optional()
+    .transform((value) => (value && value.length ? value : undefined))
+    .refine((value) => !value || fs.existsSync(value), 'DATABASE_SSL_CA_FILE must point to an existing file'),
+  DATABASE_SSL_CA_BASE64: z
+    .string()
+    .optional()
+    .transform((value) => (value && value.length ? value : undefined)),
   JWT_ACCESS_SECRET: z.string().min(16),
   JWT_REFRESH_SECRET: z.string().min(16),
   JWT_ACCESS_EXPIRES_IN: z.string().default('15m'),
