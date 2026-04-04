@@ -48,11 +48,20 @@ Once signing and HTTPS are ready:
 
 ```bash
 chmod +x pray-app-ios/scripts/archive.sh pray-app-ios/scripts/export_testflight.sh
-pray-app-ios/scripts/archive.sh
-pray-app-ios/scripts/export_testflight.sh
+APPLE_TEAM_ID=YOURTEAMID pray-app-ios/scripts/archive.sh
+APPLE_TEAM_ID=YOURTEAMID pray-app-ios/scripts/export_testflight.sh
 ```
 
-Update [`Config/ExportOptions-AppStore.plist`](./Config/ExportOptions-AppStore.plist) with your real Apple team ID first.
+The scripts now create and use a clean temporary workspace at `/tmp/pray-app-ios-archive` before archiving. This avoids the macOS Desktop file-provider metadata that can break codesigning in the original workspace folder.
+
+You no longer need to edit [`Config/ExportOptions-AppStore.plist`](./Config/ExportOptions-AppStore.plist) by hand. The export script injects `APPLE_TEAM_ID` into a temporary copy automatically.
+
+Useful overrides:
+
+```bash
+WORK_DIR=/tmp/custom-pray-ios APPLE_TEAM_ID=YOURTEAMID pray-app-ios/scripts/archive.sh
+WORK_DIR=/tmp/custom-pray-ios APPLE_TEAM_ID=YOURTEAMID pray-app-ios/scripts/export_testflight.sh
+```
 
 ## Before TestFlight
 
