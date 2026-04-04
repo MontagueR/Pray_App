@@ -1,0 +1,7 @@
+// Shared defaults for local and simulator work.
+#include "Shared.xcconfig"
+
+PRODUCT_BUNDLE_IDENTIFIER = com.prayapp.ios.dev
+PRAY_APP_ENVIRONMENT = Development
+PRAY_API_BASE_URL = http://18.116.62.251
+DEVELOPMENT_TEAM =
